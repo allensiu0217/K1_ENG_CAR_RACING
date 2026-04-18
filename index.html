@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <!-- 禁用縮放，防止小朋友狂點造成畫面放大縮小 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>K1 字母探險家 - 賽車配對</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 自定義幼兒友善字體與防選取 */
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', '微軟正黑體', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#bae6fd 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px) rotate(-5deg); }
+            40%, 80% { transform: translateX(10px) rotate(5deg); }
+        }
+        .animate-shake { animation: shake 0.5s ease-in-out; }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+        .animate-pop { animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(0.5) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-120px) scale(1.5) rotate(45deg); opacity: 0; }
+        }
+        .star-particle {
+            position: absolute;
+            font-size: 3.5rem;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+        }
+
+        /* 賽車打滑轉圈動畫 */
+        @keyframes carSpin {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.2); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+        .animate-car-spin { animation: carSpin 0.6s ease-in-out; }
+
+        /* 浮動加分文字動畫 */
+        @keyframes floatText {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-40px); opacity: 0; }
+        }
+        .float-text-anim { animation: floatText 1s ease-out forwards; }
+
+        .btn-3d {
+            transition: all 0.1s;
+            box-shadow: 0 6px 0px rgba(0,0,0,0.2);
+        }
+        .btn-3d:active {
+            transform: translateY(6px);
+            box-shadow: 0 0px 0px rgba(0,0,0,0.2);
+        }
+
+        /* 被選中的卡片狀態 */
+        .card-selected {
+            border-color: #fbbf24 !important;
+            background-color: #fef3c7 !important;
+            color: #d97706 !important;
+            transform: translateY(4px);
+            box-shadow: 0 2px 0px rgba(0,0,0,0.2);
+        }
+
+        /* 賽道樣式 */
+        .race-track {
+            background-color: #4b5563; /* 柏油路灰 */
+            border-top: 8px solid #9ca3af;
+            border-bottom: 8px solid #9ca3af;
+            box-shadow: inset 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .track-dashed-line {
+            background: repeating-linear-gradient(90deg, #fff, #fff 30px, transparent 30px, transparent 60px);
+            height: 6px;
+            width: 100%;
+        }
+        .start-line {
+            background: repeating-linear-gradient(45deg, #000 25%, #fff 25%, #fff 50%, #000 50%, #000 75%, #fff 75%, #fff 100%);
+            background-size: 20px 20px;
+            width: 16px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.3);
+        }
+        .finish-line {
+            background: repeating-conic-gradient(#000 0% 25%, #fff 0% 50%) 50% / 20px 20px;
+            width: 32px;
+            box-shadow: -2px 0 5px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center overflow-hidden relative">
+
+    <!-- 主選單畫面 -->
+    <div id="menu-screen" class="w-full max-w-2xl mx-auto p-4 flex flex-col items-center">
+        <h1 class="text-4xl md:text-5xl font-black text-blue-600 mb-6 text-center drop-shadow-md">
+            🏁 賽車字母配對 🏁
+        </h1>
+        
+        <div class="bg-white p-6 rounded-3xl w-full border-4 border-blue-200 shadow-sm mb-6 text-center">
+            <h2 class="text-2xl text-gray-700 font-bold mb-2">玩法說明：</h2>
+            <ul class="text-lg text-gray-500 font-bold space-y-2 text-left w-fit mx-auto">
+                <li>✅ 每次翻牌扣 1 格油 ⛽</li>
+                <li>✅ 找出大小寫字母，車子就會往前衝！</li>
+                <li>✅ 答錯車子會轉圈圈 🌀</li>
+                <li>✅ 連續成功 2 次或過關，會補充油量！</li>
+            </ul>
+        </div>
+
+        <h2 class="text-xl text-gray-600 mb-3 font-bold text-center">選擇字母範圍出發吧：</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+            <button onclick="startGame(0)" class="btn-3d bg-pink-400 text-white text-3xl font-black py-5 rounded-3xl border-4 border-pink-500 hover:bg-pink-300">A - E</button>
+            <button onclick="startGame(1)" class="btn-3d bg-orange-400 text-white text-3xl font-black py-5 rounded-3xl border-4 border-orange-500 hover:bg-orange-300">F - J</button>
+            <button onclick="startGame(2)" class="btn-3d bg-green-400 text-white text-3xl font-black py-5 rounded-3xl border-4 border-green-500 hover:bg-green-300">K - O</button>
+            <button onclick="startGame(3)" class="btn-3d bg-blue-400 text-white text-3xl font-black py-5 rounded-3xl border-4 border-blue-500 hover:bg-blue-300">P - T</button>
+            <button onclick="startGame(4)" class="btn-3d bg-purple-400 text-white text-3xl font-black py-5 rounded-3xl border-4 border-purple-500 hover:bg-purple-300 md:col-span-2">U - Z</button>
+        </div>
+    </div>
+
+    <!-- 遊戲畫面 -->
+    <div id="game-screen" class="w-full max-w-4xl mx-auto p-4 hidden flex-col items-center z-10">
+        <!-- 頂部導航與進度 -->
+        <div class="w-full flex justify-between items-center mb-4 gap-2">
+            <button onclick="showMenu()" class="btn-3d bg-gray-400 text-white text-sm md:text-lg font-bold py-2 px-3 md:px-4 rounded-2xl border-b-4 border-gray-500 hover:bg-gray-300 whitespace-nowrap z-20">
+                🏠 回首頁
+            </button>
+            
+            <!-- 視覺化油表 (10格方塊) -->
+            <div id="fuel-bar" class="flex gap-1 flex-1 justify-center z-10 px-1 md:px-2">
+                <!-- JS 動態生成 -->
+            </div>
+
+            <div class="flex gap-2 md:gap-4 z-20">
+                <!-- 階段顯示 -->
+                <div id="stage-display" class="text-sm md:text-xl font-black text-blue-500 bg-white py-2 px-3 md:px-4 rounded-full border-4 border-blue-200 shadow-sm flex items-center whitespace-nowrap">
+                    Stage 1/3
+                </div>
+                <!-- 油量顯示 -->
+                <div id="fuel-display-container" class="text-sm md:text-xl font-black text-red-500 bg-white py-2 px-3 md:px-4 rounded-full border-4 border-red-200 shadow-sm flex items-center gap-1 transition-transform whitespace-nowrap">
+                    ⛽ <span id="fuel-score">10</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 賽車動畫區 -->
+        <div class="race-track rounded-2xl w-full h-36 md:h-44 relative mb-6 overflow-hidden flex items-center">
+            <!-- 賽道虛線 -->
+            <div class="track-dashed-line absolute top-1/2 -translate-y-1/2"></div>
+            
+            <!-- 起點線 -->
+            <div class="start-line absolute left-4 md:left-8 top-0 bottom-0"></div>
+            <!-- 終點線 -->
+            <div class="finish-line absolute right-4 md:right-8 top-0 bottom-0"></div>
+            
+            <!-- 賽車容器 -->
+            <div id="car-container" class="absolute left-[8%] md:left-[10%] top-1/2 -translate-y-1/2 transition-all duration-700 ease-in-out z-10 flex flex-col items-center">
+                <!-- 裝載的字母顯示區 -->
+                <div id="car-letters-bg" class="hidden absolute -top-10 bg-white border-2 border-yellow-400 rounded-full px-3 py-1 shadow-md font-black text-xl text-blue-600 whitespace-nowrap">
+                    <span id="car-letter-1">A</span> <span id="car-letter-2">a</span>
+                </div>
+                <!-- 車子本體 (加入 scale-x-[-1] 翻轉，讓車頭朝右行駛) -->
+                <div id="car-sprite" class="text-6xl md:text-7xl drop-shadow-xl z-10 relative transform scale-x-[-1]">🏎️</div>
+            </div>
+        </div>
+
+        <!-- 遊戲提示 -->
+        <h2 class="text-2xl font-bold text-gray-600 mb-4 bg-white px-6 py-2 rounded-full border-4 border-yellow-300 shadow-sm relative">
+            找出配對的大寫與小寫！
+        </h2>
+
+        <!-- 配對卡片區 -->
+        <div id="options-container" class="flex flex-wrap justify-center gap-3 md:gap-5 w-full">
+            <!-- 卡片由 JS 動態生成 -->
+        </div>
+
+        <!-- 慶祝特效容器 -->
+        <div id="celebration-container" class="fixed inset-0 pointer-events-none flex items-center justify-center z-50"></div>
+
+        <!-- 階段通關特快畫面 / Game Over 畫面 (隱藏) -->
+        <div id="level-up-screen" class="fixed inset-0 bg-blue-500 bg-opacity-95 z-50 hidden flex-col items-center justify-center transition-opacity duration-500">
+            <div class="bg-white p-8 md:p-12 rounded-[3rem] border-8 border-yellow-400 shadow-2xl flex flex-col items-center transform scale-0 transition-transform duration-500" id="level-up-box">
+                <h2 id="level-up-title" class="text-5xl md:text-7xl font-black text-orange-500 mb-6 text-center drop-shadow-md animate-bounce">
+                    STAGE CLEAR!
+                </h2>
+                <div id="level-up-stars" class="flex gap-4 mb-4 text-6xl md:text-8xl">🌟🌟🌟</div>
+                <p id="level-up-msg" class="text-3xl font-bold text-gray-600 text-center mb-6">You are Amazing!</p>
+                
+                <div id="fuel-reward-msg" class="text-2xl font-black text-red-500 bg-red-100 py-2 px-6 rounded-full mb-6 hidden">
+                    過關獎勵 +1 ⛽
+                </div>
+
+                <button id="finish-btn" onclick="showMenu()" class="hidden mt-4 btn-3d bg-green-400 text-white text-3xl font-black py-4 px-10 rounded-3xl border-4 border-green-500 hover:bg-green-300">
+                    Play Again
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 字母群組定義
+        const letterGroups = [
+            ['A', 'B', 'C', 'D', 'E'],
+            ['F', 'G', 'H', 'I', 'J'],
+            ['K', 'L', 'M', 'N', 'O'],
+            ['P', 'Q', 'R', 'S', 'T'],
+            ['U', 'V', 'W', 'X', 'Y', 'Z']
+        ];
+        
+        // 賽車車款定義 (Stage 1, 2, 3)
+        const carModels = ['🏎️', '🚓', '🚕'];
+        
+        // 遊戲核心狀態
+        let currentGroup = [];
+        let currentStage = 1;
+        const MAX_STAGE = 3;
+        const MATCHES_PER_STAGE = 4; // 每次衝線需要的配對次數
+        
+        let fuel = 10;           // 總油量
+        let stageSuccess = 0;    // 單局衝線進度 (0~4)
+        let totalSuccessCount = 0; // 累計配對成功次數 (每2次加1油)
+        
+        let isProcessing = false;
+        let selectedCards = []; // 儲存玩家選擇的兩張卡片
+
+        // 優質語音快取
+        let bestEnglishVoice = null;
+
+        // DOM 元素
+        const menuScreen = document.getElementById('menu-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const optionsContainer = document.getElementById('options-container');
+        
+        const fuelDisplay = document.getElementById('fuel-score');
+        const fuelDisplayContainer = document.getElementById('fuel-display-container');
+        const stageDisplay = document.getElementById('stage-display');
+        const celebrationContainer = document.getElementById('celebration-container');
+        
+        const carContainer = document.getElementById('car-container');
+        const carSprite = document.getElementById('car-sprite');
+        const carLettersBg = document.getElementById('car-letters-bg');
+        const carLetter1 = document.getElementById('car-letter-1');
+        const carLetter2 = document.getElementById('car-letter-2');
+        
+        const levelUpScreen = document.getElementById('level-up-screen');
+        const levelUpBox = document.getElementById('level-up-box');
+        const levelUpTitle = document.getElementById('level-up-title');
+        const levelUpMsg = document.getElementById('level-up-msg');
+        const levelUpStars = document.getElementById('level-up-stars');
+        const fuelRewardMsg = document.getElementById('fuel-reward-msg');
+        const finishBtn = document.getElementById('finish-btn');
+
+        // 色彩配置
+        const buttonColors = [
+            { bg: 'bg-red-400', border: 'border-red-500', hover: 'hover:bg-red-300' },
+            { bg: 'bg-green-400', border: 'border-green-500', hover: 'hover:bg-green-300' },
+            { bg: 'bg-blue-400', border: 'border-blue-500', hover: 'hover:bg-blue-300' },
+            { bg: 'bg-yellow-400', border: 'border-yellow-500', hover: 'hover:bg-yellow-300' },
+            { bg: 'bg-purple-400', border: 'border-purple-500', hover: 'hover:bg-purple-300' },
+            { bg: 'bg-pink-400', border: 'border-pink-500', hover: 'hover:bg-pink-300' },
+            { bg: 'bg-indigo-400', border: 'border-indigo-500', hover: 'hover:bg-indigo-300' },
+            { bg: 'bg-teal-400', border: 'border-teal-500', hover: 'hover:bg-teal-300' }
+        ];
+
+        // 初始化語音庫
+        function loadVoices() {
+            const voices = window.speechSynthesis.getVoices();
+            if (voices.length === 0) return;
+            const engPreferences = ['Google US English', 'Samantha', 'Karen', 'Tessa', 'Microsoft Zira'];
+            for (let pref of engPreferences) {
+                let match = voices.find(v => v.name.includes(pref) && v.lang.startsWith('en'));
+                if (match) { bestEnglishVoice = match; break; }
+            }
+            if (!bestEnglishVoice) bestEnglishVoice = voices.find(v => v.lang.startsWith('en'));
+        }
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+        loadVoices();
+
+        // 顯示首頁
+        function showMenu() {
+            gameScreen.classList.add('hidden');
+            menuScreen.classList.remove('hidden');
+        }
+
+        // 開始遊戲 (初始化全部數據)
+        function startGame(groupIndex) {
+            const unlockUtterance = new SpeechSynthesisUtterance('');
+            window.speechSynthesis.speak(unlockUtterance);
+
+            currentGroup = letterGroups[groupIndex];
+            currentStage = 1;
+            fuel = 10;
+            totalSuccessCount = 0;
+            updateUI();
+            
+            // 重置結算畫面狀態
+            finishBtn.classList.add('hidden');
+            fuelRewardMsg.classList.add('hidden');
+            levelUpScreen.classList.add('hidden');
+            levelUpScreen.classList.remove('flex');
+            levelUpBox.classList.remove('scale-100');
+            levelUpBox.classList.add('scale-0');
+            
+            menuScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            gameScreen.classList.add('flex');
+            
+            startStage();
+        }
+
+        // 開始新的一關
+        function startStage() {
+            stageSuccess = 0;
+            carSprite.textContent = carModels[Math.min(currentStage - 1, 2)];
+            resetCarPosition();
+            nextRound();
+        }
+
+        // 重置賽車位置到起點
+        function resetCarPosition() {
+            carContainer.style.transition = 'none';
+            carContainer.style.left = '8%'; // 起點位置
+            carLettersBg.classList.add('hidden');
+            // 強制重繪
+            void carContainer.offsetWidth;
+            carContainer.style.transition = 'left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1)';
+        }
+
+        // 進入下一次配對翻牌
+        function nextRound() {
+            isProcessing = false;
+            selectedCards = [];
+            carLettersBg.classList.add('hidden');
+            
+            // 隨機抽取目標字母
+            let shuffledGroup = [...currentGroup].sort(() => 0.5 - Math.random());
+            let targetLetter = shuffledGroup[0];
+            
+            // 基礎：1組正確的大寫與小寫
+            let deck = [
+                { letter: targetLetter, display: targetLetter, type: 'upper' },
+                { letter: targetLetter, display: targetLetter.toLowerCase(), type: 'lower' }
+            ];
+            
+            let distractorsPool = shuffledGroup.slice(1);
+            
+            // 難度設定：Stage 1 (3選2), Stage 2 (4選2), Stage 3 (4選2)
+            if (currentStage === 1) {
+                // 加 1 個干擾項
+                let dLetter = distractorsPool[0];
+                let dType = Math.random() > 0.5 ? 'upper' : 'lower';
+                deck.push({ 
+                    letter: dLetter, 
+                    display: dType === 'upper' ? dLetter : dLetter.toLowerCase(), 
+                    type: dType 
+                });
+            } else {
+                // Stage 2 & 3: 加 2 個干擾項 (維持 2大 2小)
+                let dLetter1 = distractorsPool[0];
+                let dLetter2 = distractorsPool[1];
+                deck.push({ letter: dLetter1, display: dLetter1, type: 'upper' });
+                deck.push({ letter: dLetter2, display: dLetter2.toLowerCase(), type: 'lower' });
+            }
+            
+            deck.sort(() => 0.5 - Math.random());
+            renderOptions(deck);
+        }
+
+        // 渲染配對卡片
+        function renderOptions(deck) {
+            optionsContainer.innerHTML = '';
+            let availableColors = [...buttonColors].sort(() => 0.5 - Math.random());
+
+            deck.forEach((card, index) => {
+                const color = availableColors[index % availableColors.length];
+                const btn = document.createElement('button');
+                
+                let widthClass = 'w-[28%] md:w-[25%]'; // 3張時
+                if (deck.length === 4) widthClass = 'w-[40%] md:w-[22%]'; // 4張時
+                
+                btn.className = `btn-3d ${color.bg} ${color.border} text-white font-black py-4 md:py-8 rounded-3xl border-b-8 flex items-center justify-center ${widthClass} text-5xl md:text-6xl hover:brightness-110 transition-all duration-200`;
+                btn.textContent = card.display;
+                btn.dataset.letter = card.letter;
+                btn.dataset.type = card.type;
+                btn.onclick = () => handleCardClick(btn, card);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        // 處理卡片點擊
+        function handleCardClick(btnElement, cardData) {
+            if (isProcessing) return;
+            if (selectedCards.some(item => item.btn === btnElement)) return;
+            
+            selectedCards.push({ btn: btnElement, data: cardData });
+            btnElement.classList.add('card-selected');
+            btnElement.classList.replace('border-b-8', 'border-b-4');
+            speakText(cardData.letter);
+
+            // 選滿兩張，進行配對檢查並扣除行動點數(油)
+            if (selectedCards.length === 2) {
+                isProcessing = true;
+                processAction();
+            }
+        }
+
+        // 結算本次行動 (扣油與判斷配對)
+        function processAction() {
+            // 每次配對扣 1 格油
+            fuel -= 1;
+            updateUI();
+            
+            // 加入扣油動畫
+            fuelDisplayContainer.classList.add('scale-110', 'bg-red-100');
+            setTimeout(() => fuelDisplayContainer.classList.remove('scale-110', 'bg-red-100'), 300);
+
+            const card1 = selectedCards[0];
+            const card2 = selectedCards[1];
+            
+            const isMatch = (card1.data.letter === card2.data.letter) && (card1.data.type !== card2.data.type);
+            
+            if (isMatch) {
+                // 配對成功！
+                card1.btn.classList.add('animate-pop');
+                card2.btn.classList.add('animate-pop');
+                
+                stageSuccess++;
+                totalSuccessCount++;
+                
+                let isBonusFuel = false;
+                if (totalSuccessCount % 2 === 0) {
+                    fuel += 1; // 成功2次加1格油
+                    isBonusFuel = true;
+                }
+
+                // 顯示字母在車上
+                carLetter1.textContent = card1.data.type === 'upper' ? card1.data.display : card2.data.display;
+                carLetter2.textContent = card1.data.type === 'lower' ? card1.data.display : card2.data.display;
+                carLettersBg.classList.remove('hidden');
+
+                playCheerSound();
+                setTimeout(() => speakText(`Great! It's ${card1.data.letter}`), 200);
+                
+                // 計算車子推進位置 (起點 8% -> 終點 80%)
+                const progressRatio = stageSuccess / MATCHES_PER_STAGE;
+                const targetLeft = 8 + (progressRatio * 72); 
+                
+                setTimeout(() => {
+                    carContainer.style.left = `${targetLeft}%`;
+                    updateUI();
+                    showStars(carContainer); 
+                    
+                    if (isBonusFuel) {
+                        showFloatingText('+1 ⛽', carContainer);
+                        playBonusSound();
+                    }
+
+                    if (stageSuccess === MATCHES_PER_STAGE) {
+                        // 衝線！
+                        fuel += 1; // 過關再加1格油
+                        updateUI();
+                        setTimeout(handleLevelUp, 1200);
+                    } else {
+                        setTimeout(nextRound, 1500);
+                    }
+                }, 400);
+
+            } else {
+                // 配對失敗
+                card1.btn.classList.add('animate-shake');
+                card2.btn.classList.add('animate-shake');
+                playBoingSound();
+                
+                // 車子轉圈懲罰
+                carSprite.classList.add('animate-car-spin');
+                setTimeout(() => {
+                    carSprite.classList.remove('animate-car-spin');
+                    
+                    // 恢復卡片狀態
+                    card1.btn.classList.remove('card-selected', 'animate-shake');
+                    card2.btn.classList.remove('card-selected', 'animate-shake');
+                    card1.btn.classList.replace('border-b-4', 'border-b-8');
+                    card2.btn.classList.replace('border-b-4', 'border-b-8');
+                    selectedCards = [];
+                    
+                    // 檢查是否沒油了
+                    if (fuel <= 0) {
+                        handleGameOver();
+                    } else {
+                        isProcessing = false;
+                    }
+                }, 800);
+            }
+        }
+
+        // 顯示浮動加分文字
+        function showFloatingText(text, referenceElement) {
+            const floatDiv = document.createElement('div');
+            floatDiv.textContent = text;
+            floatDiv.className = 'absolute -top-16 left-1/2 -translate-x-1/2 text-2xl font-black text-red-500 drop-shadow-md float-text-anim whitespace-nowrap z-50 bg-white px-3 py-1 rounded-full border-2 border-red-200';
+            referenceElement.appendChild(floatDiv);
+            setTimeout(() => floatDiv.remove(), 1000);
+        }
+
+        // 更新油量與階段 UI
+        function updateUI() {
+            fuelDisplay.textContent = fuel;
+            stageDisplay.textContent = `Stage ${Math.min(currentStage, MAX_STAGE)}/${MAX_STAGE}`;
+            
+            // 渲染視覺化油表方塊
+            const fuelBar = document.getElementById('fuel-bar');
+            if (fuelBar) {
+                fuelBar.innerHTML = '';
+                const totalBlocks = 10;
+                // 畫面上最多顯示 10 格方塊
+                const visualBlocks = Math.min(fuel, totalBlocks);
+                for(let i = 0; i < totalBlocks; i++) {
+                    const block = document.createElement('div');
+                    const isFilled = i < visualBlocks;
+                    // 若有油則填滿紅色，沒油則變成半透明灰色
+                    block.className = `w-3 h-5 sm:w-4 sm:h-6 md:w-6 md:h-8 border-[2px] border-black rounded-sm transition-colors duration-300 ${isFilled ? 'bg-red-500 shadow-[inset_0_-2px_0_rgba(0,0,0,0.3)]' : 'bg-gray-300 opacity-50'}`;
+                    fuelBar.appendChild(block);
+                }
+            }
+
+            // 油量過低警示
+            if (fuel <= 3) {
+                fuelDisplayContainer.classList.replace('text-red-500', 'text-red-700');
+                fuelDisplayContainer.classList.add('animate-pulse');
+            } else {
+                fuelDisplayContainer.classList.replace('text-red-700', 'text-red-500');
+                fuelDisplayContainer.classList.remove('animate-pulse');
+            }
+        }
+
+        // 處理 Game Over (油量耗盡)
+        function handleGameOver() {
+            levelUpScreen.classList.remove('hidden', 'bg-blue-500');
+            levelUpScreen.classList.add('flex', 'bg-gray-800');
+            
+            setTimeout(() => {
+                levelUpBox.classList.remove('scale-0', 'border-yellow-400');
+                levelUpBox.classList.add('scale-100', 'border-gray-500');
+            }, 50);
+
+            levelUpTitle.textContent = "OUT OF FUEL!";
+            levelUpTitle.className = "text-5xl md:text-7xl font-black text-gray-500 mb-6 text-center drop-shadow-md";
+            levelUpStars.textContent = "⛽🚫";
+            levelUpMsg.textContent = "油量耗盡了，再試一次吧！";
+            fuelRewardMsg.classList.add('hidden');
+            
+            speakText("Oh no, out of fuel!");
+            playBoingSound();
+            finishBtn.classList.remove('hidden');
+        }
+
+        // 處理階段升級 / 全破
+        function handleLevelUp() {
+            const isGameClear = currentStage >= MAX_STAGE;
+            
+            levelUpScreen.classList.remove('hidden', 'bg-gray-800');
+            levelUpScreen.classList.add('flex', 'bg-blue-500');
+            
+            setTimeout(() => {
+                levelUpBox.classList.remove('scale-0', 'border-gray-500');
+                levelUpBox.classList.add('scale-100', 'border-yellow-400');
+            }, 50);
+
+            if (isGameClear) {
+                levelUpTitle.textContent = "CHAMPION!";
+                levelUpTitle.className = "text-5xl md:text-7xl font-black text-pink-500 mb-6 text-center drop-shadow-md animate-bounce";
+                levelUpStars.textContent = "🏆🏁🏆";
+                levelUpMsg.textContent = "恭喜抵達最終終點！";
+                fuelRewardMsg.classList.add('hidden');
+                
+                speakText("You are a champion! Game clear!");
+                playLevelUpSound();
+                finishBtn.classList.remove('hidden');
+            } else {
+                levelUpTitle.textContent = `STAGE ${currentStage} CLEAR!`;
+                levelUpTitle.className = "text-5xl md:text-7xl font-black text-orange-500 mb-4 text-center drop-shadow-md animate-bounce";
+                levelUpStars.textContent = "🌟🌟🌟";
+                levelUpMsg.textContent = "衝線成功！進入下一關！";
+                fuelRewardMsg.classList.remove('hidden'); // 顯示過關獎勵提示
+                
+                speakText("Level up! Amazing!");
+                playLevelUpSound();
+                
+                currentStage++;
+                
+                setTimeout(() => {
+                    levelUpBox.classList.remove('scale-100');
+                    levelUpBox.classList.add('scale-0');
+                    setTimeout(() => {
+                        levelUpScreen.classList.add('hidden');
+                        levelUpScreen.classList.remove('flex');
+                        fuelRewardMsg.classList.add('hidden');
+                        updateUI();
+                        startStage(); // 開始下一關
+                    }, 500);
+                }, 3500);
+            }
+        }
+
+        // 發音邏輯 (全英文)
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                if (bestEnglishVoice) utterance.voice = bestEnglishVoice;
+                utterance.rate = 0.85; 
+                utterance.pitch = 1.2; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // 星星特效
+        function showStars(element) {
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            for (let i = 0; i < 8; i++) {
+                const star = document.createElement('div');
+                star.textContent = '⭐';
+                star.className = 'star-particle';
+                star.style.left = `${centerX - 25}px`;
+                star.style.top = `${centerY - 25}px`;
+                const angle = (Math.random() * Math.PI * 2);
+                const velocity = 80 + Math.random() * 80;
+                star.style.setProperty('--tx', `${Math.sin(angle) * velocity}px`);
+                star.style.animation = `floatUp 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards`;
+                celebrationContainer.appendChild(star);
+                setTimeout(() => star.remove(), 1200);
+            }
+        }
+
+        // 音效區
+        function playCheerSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(500, ctx.currentTime);
+                osc.frequency.setValueAtTime(800, ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.3);
+            } catch (e) {}
+        }
+
+        function playBonusSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, ctx.currentTime);
+                osc.frequency.setValueAtTime(1200, ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.3);
+            } catch (e) {}
+        }
+
+        function playBoingSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(80, ctx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.4);
+                osc.start(ctx.currentTime);
+                osc.stop(ctx.currentTime + 0.4);
+            } catch (e) {}
+        }
+
+        function playLevelUpSound() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const notes = [261.63, 329.63, 392.00, 523.25];
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.15);
+                    gain.gain.setValueAtTime(0, ctx.currentTime + i * 0.15);
+                    gain.gain.linearRampToValueAtTime(0.1, ctx.currentTime + i * 0.15 + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.15 + 0.4);
+                    osc.start(ctx.currentTime + i * 0.15);
+                    osc.stop(ctx.currentTime + i * 0.15 + 0.4);
+                });
+            } catch (e) {}
+        }
+    </script>
+</body>
+</html>
