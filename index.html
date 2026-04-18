@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <!-- 禁用縮放，防止小朋友狂點造成畫面放大縮小 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>K1 字母探險家 - 賽車配對</title>
+    <title>K1 Letter Explorer - Racing Match</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* 自定義幼兒友善字體與防選取 */
         body {
-            font-family: 'Comic Sans MS', 'Chalkboard SE', '微軟正黑體', sans-serif;
+            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Arial', sans-serif;
             user-select: none;
             -webkit-user-select: none;
             touch-action: manipulation;
@@ -106,20 +106,20 @@
     <!-- 主選單畫面 -->
     <div id="menu-screen" class="w-full max-w-2xl mx-auto p-4 flex flex-col items-center">
         <h1 class="text-4xl md:text-5xl font-black text-blue-600 mb-6 text-center drop-shadow-md">
-            🏁 賽車字母配對 🏁
+            🏁 Racing Letter Match 🏁
         </h1>
         
         <div class="bg-white p-6 rounded-3xl w-full border-4 border-blue-200 shadow-sm mb-6 text-center">
-            <h2 class="text-2xl text-gray-700 font-bold mb-2">玩法說明：</h2>
-            <ul class="text-lg text-gray-500 font-bold space-y-2 text-left w-fit mx-auto">
-                <li>✅ 每次翻牌扣 1 格油 ⛽</li>
-                <li>✅ 找出大小寫字母，車子就會往前衝！</li>
-                <li>✅ 答錯車子會轉圈圈 🌀</li>
-                <li>✅ 連續成功 2 次或過關，會補充油量！</li>
+            <h2 class="text-2xl text-gray-700 font-bold mb-4">How to Play:</h2>
+            <ul class="text-lg text-gray-500 font-bold space-y-3 text-left w-fit mx-auto">
+                <li class="flex items-center gap-2"><span>✅</span> Flipping a card costs 1 Fuel ⛽</li>
+                <li class="flex items-center gap-2"><span>✅</span> Match uppercase & lowercase letters to drive!</li>
+                <li class="flex items-center gap-2"><span>✅</span> Wrong matches make the car spin 🌀</li>
+                <li class="flex items-center gap-2"><span>✅</span> 2 matches in a row or clearing a stage restores fuel!</li>
             </ul>
         </div>
 
-        <h2 class="text-xl text-gray-600 mb-3 font-bold text-center">選擇字母範圍出發吧：</h2>
+        <h2 class="text-xl text-gray-600 mb-3 font-bold text-center">Choose a letter range to start:</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
             <button onclick="startGame(0)" class="btn-3d bg-pink-400 text-white text-3xl font-black py-5 rounded-3xl border-4 border-pink-500 hover:bg-pink-300">A - E</button>
             <button onclick="startGame(1)" class="btn-3d bg-orange-400 text-white text-3xl font-black py-5 rounded-3xl border-4 border-orange-500 hover:bg-orange-300">F - J</button>
@@ -134,7 +134,7 @@
         <!-- 頂部導航與進度 -->
         <div class="w-full flex justify-between items-center mb-4 gap-2">
             <button onclick="showMenu()" class="btn-3d bg-gray-400 text-white text-sm md:text-lg font-bold py-2 px-3 md:px-4 rounded-2xl border-b-4 border-gray-500 hover:bg-gray-300 whitespace-nowrap z-20">
-                🏠 回首頁
+                🏠 Home
             </button>
             
             <!-- 視覺化油表 (10格方塊) -->
@@ -176,8 +176,8 @@
         </div>
 
         <!-- 遊戲提示 -->
-        <h2 class="text-2xl font-bold text-gray-600 mb-4 bg-white px-6 py-2 rounded-full border-4 border-yellow-300 shadow-sm relative">
-            找出配對的大寫與小寫！
+        <h2 class="text-xl md:text-2xl font-bold text-gray-600 mb-4 bg-white px-6 py-2 rounded-full border-4 border-yellow-300 shadow-sm relative">
+            Find the matching Uppercase and Lowercase!
         </h2>
 
         <!-- 配對卡片區 -->
@@ -190,18 +190,18 @@
 
         <!-- 階段通關特快畫面 / Game Over 畫面 (隱藏) -->
         <div id="level-up-screen" class="fixed inset-0 bg-blue-500 bg-opacity-95 z-50 hidden flex-col items-center justify-center transition-opacity duration-500">
-            <div class="bg-white p-8 md:p-12 rounded-[3rem] border-8 border-yellow-400 shadow-2xl flex flex-col items-center transform scale-0 transition-transform duration-500" id="level-up-box">
+            <div class="bg-white p-8 md:p-12 rounded-[3rem] border-8 border-yellow-400 shadow-2xl flex flex-col items-center transform scale-0 transition-transform duration-500 w-11/12 max-w-lg" id="level-up-box">
                 <h2 id="level-up-title" class="text-5xl md:text-7xl font-black text-orange-500 mb-6 text-center drop-shadow-md animate-bounce">
                     STAGE CLEAR!
                 </h2>
                 <div id="level-up-stars" class="flex gap-4 mb-4 text-6xl md:text-8xl">🌟🌟🌟</div>
-                <p id="level-up-msg" class="text-3xl font-bold text-gray-600 text-center mb-6">You are Amazing!</p>
+                <p id="level-up-msg" class="text-2xl md:text-3xl font-bold text-gray-600 text-center mb-6">You are Amazing!</p>
                 
-                <div id="fuel-reward-msg" class="text-2xl font-black text-red-500 bg-red-100 py-2 px-6 rounded-full mb-6 hidden">
-                    過關獎勵 +1 ⛽
+                <div id="fuel-reward-msg" class="text-xl md:text-2xl font-black text-red-500 bg-red-100 py-2 px-6 rounded-full mb-6 hidden">
+                    Stage Clear Bonus +1 ⛽
                 </div>
 
-                <button id="finish-btn" onclick="showMenu()" class="hidden mt-4 btn-3d bg-green-400 text-white text-3xl font-black py-4 px-10 rounded-3xl border-4 border-green-500 hover:bg-green-300">
+                <button id="finish-btn" onclick="showMenu()" class="hidden mt-4 btn-3d bg-green-400 text-white text-3xl font-black py-4 px-10 rounded-3xl border-4 border-green-500 hover:bg-green-300 w-full">
                     Play Again
                 </button>
             </div>
@@ -295,7 +295,10 @@
 
         // 開始遊戲 (初始化全部數據)
         function startGame(groupIndex) {
-            const unlockUtterance = new SpeechSynthesisUtterance('');
+            // 初始化並解鎖語音引擎
+            const unlockUtterance = new SpeechSynthesisUtterance('Let\'s go!');
+            unlockUtterance.lang = 'en-US';
+            unlockUtterance.volume = 0; // 靜音解鎖
             window.speechSynthesis.speak(unlockUtterance);
 
             currentGroup = letterGroups[groupIndex];
@@ -406,6 +409,8 @@
             selectedCards.push({ btn: btnElement, data: cardData });
             btnElement.classList.add('card-selected');
             btnElement.classList.replace('border-b-8', 'border-b-4');
+            
+            // 點擊大聲念出字母
             speakText(cardData.letter);
 
             // 選滿兩張，進行配對檢查並扣除行動點數(油)
@@ -481,6 +486,7 @@
                 card1.btn.classList.add('animate-shake');
                 card2.btn.classList.add('animate-shake');
                 playBoingSound();
+                setTimeout(() => speakText(`Oops! Try again!`), 200);
                 
                 // 車子轉圈懲罰
                 carSprite.classList.add('animate-car-spin');
@@ -557,7 +563,7 @@
             levelUpTitle.textContent = "OUT OF FUEL!";
             levelUpTitle.className = "text-5xl md:text-7xl font-black text-gray-500 mb-6 text-center drop-shadow-md";
             levelUpStars.textContent = "⛽🚫";
-            levelUpMsg.textContent = "油量耗盡了，再試一次吧！";
+            levelUpMsg.textContent = "You ran out of fuel. Let's try again!";
             fuelRewardMsg.classList.add('hidden');
             
             speakText("Oh no, out of fuel!");
@@ -581,7 +587,7 @@
                 levelUpTitle.textContent = "CHAMPION!";
                 levelUpTitle.className = "text-5xl md:text-7xl font-black text-pink-500 mb-6 text-center drop-shadow-md animate-bounce";
                 levelUpStars.textContent = "🏆🏁🏆";
-                levelUpMsg.textContent = "恭喜抵達最終終點！";
+                levelUpMsg.textContent = "Congratulations! You reached the finish line!";
                 fuelRewardMsg.classList.add('hidden');
                 
                 speakText("You are a champion! Game clear!");
@@ -591,7 +597,7 @@
                 levelUpTitle.textContent = `STAGE ${currentStage} CLEAR!`;
                 levelUpTitle.className = "text-5xl md:text-7xl font-black text-orange-500 mb-4 text-center drop-shadow-md animate-bounce";
                 levelUpStars.textContent = "🌟🌟🌟";
-                levelUpMsg.textContent = "衝線成功！進入下一關！";
+                levelUpMsg.textContent = "Stage Cleared! Next level!";
                 fuelRewardMsg.classList.remove('hidden'); // 顯示過關獎勵提示
                 
                 speakText("Level up! Amazing!");
@@ -620,7 +626,9 @@
                 const utterance = new SpeechSynthesisUtterance(text);
                 utterance.lang = 'en-US';
                 if (bestEnglishVoice) utterance.voice = bestEnglishVoice;
-                utterance.rate = 0.85; 
+                
+                // 為了讓單字唸起來更清晰自然，適度調整語速與音調
+                utterance.rate = text.length === 1 ? 0.75 : 0.85; 
                 utterance.pitch = 1.2; 
                 window.speechSynthesis.speak(utterance);
             }
